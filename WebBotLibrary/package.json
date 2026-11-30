@@ -1,0 +1,10 @@
+{
+  "name": "@webbot/library",
+  "version": "0.2.0",
+  "description": "Official WebBot API client for Node.js and TypeScript",
+  "type": "module",
+  "main": "./index.ts",
+  "exports": { ".": "./index.ts" },
+  "engines": { "node": ">=18" },
+  "private": true
+}

@@ -63,7 +63,27 @@ curl -X POST http://localhost:4000/api/v1/messages \
 - `GET`, `POST /api/v1/bots/:botId/chats/:chatId/messages`
 - `POST /api/v1/messages` — memakai header `Authorization: Bearer wb_live_...`
 
-SDK TypeScript tersedia di `packages/webbot-sdk`. Atur `WEBBOT_API_BASE_URL=http://localhost:4000/api/v1` pada server bot bila URL API berbeda.
+SDK tersedia untuk Node.js/TypeScript di `packages/webbot-sdk` dan Python di `packages/webbot-python`. Keduanya memakai token yang sama melalui `Authorization: Bearer`.
+
+### Node.js / TypeScript
+
+```ts
+import { WebBotClient } from './packages/webbot-sdk/index.js';
+const client = new WebBotClient(process.env.WEBBOT_API_KEY!);
+await client.sendMessage({ bot_id: 'bot_xxx', chat_id: 'customer-42', text: 'Halo dari Node.js!' });
+```
+
+### Python
+
+```python
+import os, sys
+sys.path.insert(0, 'packages/webbot-python')
+from webbot_client import WebBotClient
+client = WebBotClient(os.environ['WEBBOT_API_KEY'])
+client.send_message('bot_xxx', 'customer-42', 'Halo dari Python!')
+```
+
+Atur `WEBBOT_API_BASE_URL=http://localhost:4000/api/v1` pada server bot bila URL API berbeda. API key hanya ditampilkan sekali ketika bot dibuat; simpan sebagai secret server dan jangan masukkan ke frontend, Git, atau log.
 
 ## Validasi
 
