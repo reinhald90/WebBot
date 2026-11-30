@@ -1,20 +1,25 @@
 # WebBot
 
-Dashboard web untuk mengatur, mengetes, dan mendokumentasikan bot milik pengguna. WebBot **bukan server bot** dan tidak menggantikan backend Telegram/WhatsApp pengguna.
+WebBot adalah fondasi platform bot milik sendiri. Pengguna membuka bot melalui WebBot Web atau widget situs; developer menjalankan logic bot pada server mereka melalui WebBot API dan SDK.
 
-## Fitur
+> WebBot bukan integrasi Telegram atau WhatsApp.
 
-- Workspace bot bergaya aplikasi pesan, tanpa meniru merek tertentu.
-- Daftar beberapa bot dan status koneksi.
-- Test chat browser untuk mencoba alur pesan sebelum live.
-- Keyboard/action builder untuk quick replies.
-- Form endpoint API/webhook server pengguna.
-- Tutorial integrasi Telegram dan WhatsApp Cloud API.
-- Desain mobile-first.
+## Yang tersedia pada fondasi ini
 
-## Keamanan token
+- WebBot Web: direktori bot, chat sandbox, command/action keyboard, console, dan tutorial.
+- REST API demo: `GET/POST /api/v1/bots` dan `POST /api/v1/messages`.
+- Format API key WebBot: `wb_live_...`.
+- SDK TypeScript dasar di `packages/webbot-sdk`.
+- Dokumentasi model platform pada [`docs/PLATFORM.md`](docs/PLATFORM.md).
 
-Jangan menaruh token bot Telegram, WhatsApp access token, atau secret produksi di frontend/browser. Simpan token di environment variable server Anda, lalu buat endpoint HTTPS backend sebagai proxy webhook/API.
+## Model integrasi
+
+```text
+WebBot Web / widget → WebBot Platform → update ke server developer
+server developer → WebBot API → balasan ke user
+```
+
+API key bot harus disimpan hanya di environment server developer—jangan ditaruh di browser/widget publik.
 
 ## Menjalankan
 
@@ -23,12 +28,13 @@ npm install
 npm run dev
 ```
 
-Lalu buka `http://localhost:3000`.
-
-## Produksi
+## Validasi produksi
 
 ```bash
 npx tsc --noEmit
 npm run build
-npm start
 ```
+
+## Batasan fondasi saat ini
+
+Route API saat ini adalah demonstrasi tervalidasi dan belum memakai database atau queue delivery. Sebelum produksi perlu ditambah: autentikasi pengguna, PostgreSQL, hashing/enkripsi API key, session chat, rate limit, signature webhook, worker retry, observability, dan audit log.
