@@ -1,15 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createBot, listBots } from '@/lib/webbot-store';
 
-function authorized(request: NextRequest) { return request.headers.get('authorization')?.startsWith('Bearer wb_'); }
+export const runtime = 'nodejs';
 
-export async function GET(request: NextRequest) {
-  if (!authorized(request)) return NextResponse.json({ error: { code: 'unauthorized', message: 'Use Authorization: Bearer wb_live_...' } }, { status: 401 });
-  return NextResponse.json({ data: [{ id: 'bot_demo_01', handle: '@tokokelas', name: 'Toko Kelas Bot', status: 'online' }], object: 'list' });
+export async function GET() {
+  try { return NextResponse.json({ data: await listBots(), object: 'list' }); }
+  catch { return NextResponse.json({ error: { code: 'storage_error', message: 'Data bot tidak dapat dibaca.' } }, { status: 500 }); }
 }
 
 export async function POST(request: NextRequest) {
-  if (!authorized(request)) return NextResponse.json({ error: { code: 'unauthorized', message: 'Invalid WebBot API key' } }, { status: 401 });
   const body = await request.json().catch(() => null) as { name?: unknown; handle?: unknown } | null;
-  if (!body || typeof body.name !== 'string' || typeof body.handle !== 'string' || !/^@[a-z0-9_]{3,32}$/i.test(body.handle)) return NextResponse.json({ error: { code: 'invalid_request', message: 'name and handle (@3-32 letters/numbers/_) are required' } }, { status: 400 });
-  return NextResponse.json({ data: { id: `bot_${crypto.randomUUID().slice(0, 8)}`, name: body.name.trim(), handle: body.handle.toLowerCase(), api_key_hint: 'wb_live_••••••••' } }, { status: 201 });
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const handle = typeof body?.handle === 'string' ? body.handle.trim().toLowerCase() : '';
+  if (!name || name.length > 80 || !/^@[a-z0-9_]{3,32}$/.test(handle)) return NextResponse.json({ error: { code: 'invalid_request', message: 'name (1-80 karakter) dan handle (@, 3-32 huruf/angka/_) wajib valid.' } }, { status: 400 });
+  try {
+    const result = await createBot(name, handle);
+    return NextResponse.json({ data: { ...result.bot, api_key: result.apiKey, api_key_hint: result.apiKeyHint } }, { status: 201 });
+  } catch (error) {
+    if ((error as Error).message === 'HANDLE_EXISTS') return NextResponse.json({ error: { code: 'handle_taken', message: 'Handle bot sudah dipakai.' } }, { status: 409 });
+    return NextResponse.json({ error: { code: 'storage_error', message: 'Bot tidak dapat dibuat.' } }, { status: 500 });
+  }
 }

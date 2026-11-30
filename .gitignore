@@ -2,3 +2,8 @@ node_modules/
 .next/
 *.tsbuildinfo
 .env*
+!.env.example
+!Backend/.env.example
+.webbot-data/
+Backend/node_modules/
+Backend/.webbot-data/

@@ -1,55 +1,82 @@
-# WebBot
+# WebBot Platform
 
-WebBot adalah fondasi platform bot milik sendiri. Dashboard Next.js menyediakan pembuatan bot, konfigurasi endpoint HTTPS, keyboard, serta chat sandbox persisten. Server bot developer mengirim balasan melalui REST API menggunakan API key yang tersimpan hanya di backend mereka.
+WebBot adalah fondasi platform bot milik sendiri. Proyek ini dipisahkan menjadi dashboard Next.js dan layanan REST API mandiri agar keduanya dapat dikembangkan maupun dideploy secara independen.
 
 > WebBot bukan integrasi Telegram atau WhatsApp.
 
+## Struktur proyek
+
+```text
+WebBot/
+├── Backend/                 # REST API Node.js untuk platform
+│   ├── src/server.ts        # Server dan routing API v1
+│   └── src/store.ts         # Penyimpanan lokal pengembangan
+├── src/                     # Dashboard Next.js
+├── packages/webbot-sdk/     # SDK TypeScript untuk server bot
+└── .env.example             # Konfigurasi URL API frontend
+```
+
 ## Jalankan lokal
 
+Gunakan dua terminal.
+
+**1. Backend API**
+
 ```bash
+cd Backend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Data lokal disimpan pada `.webbot-data/store.json` (diabaikan Git dan berisi hash API key, bukan key mentah). Untuk mengubah lokasi penyimpanan:
+Backend berjalan pada `http://localhost:4000` dan memiliki health check `GET /health`.
+
+**2. Dashboard frontend**
 
 ```bash
-WEBBOT_DATA_DIR=/lokasi/aman npm run dev
+npm install
+cp .env.example .env.local
+npm run dev
 ```
+
+Buka `http://localhost:3000`. Secara default dashboard menggunakan `http://localhost:4000/api/v1`. Atur `NEXT_PUBLIC_WEBBOT_API_URL` bila API berada di URL lain.
 
 ## Alur integrasi
 
-1. Buat bot melalui dashboard dan **simpan API key yang hanya tampil sekali**.
-2. Masukkan endpoint HTTPS server Anda pada tab **Koneksi API**; URL tersebut disimpan sebagai konfigurasi.
-3. Kirim pesan dari server developer ke sandbox/platform:
+1. Buat bot di dashboard dan **simpan API key yang hanya tampil sekali**.
+2. Masukkan endpoint HTTPS server Anda pada **Koneksi API**.
+3. Kirim pesan dari server developer ke platform menggunakan API key:
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/messages \
+curl -X POST http://localhost:4000/api/v1/messages \
   -H 'Authorization: Bearer wb_live_xxx' \
   -H 'Content-Type: application/json' \
   -d '{"bot_id":"bot_xxx","chat_id":"workspace_sandbox","text":"Halo dari server!"}'
 ```
 
-4. Pesan akan muncul di tab **Uji bot**. Pesan user di sandbox tersedia dari `GET /api/v1/bots/:botId/chats/:chatId/messages`.
+4. Gunakan **Sandbox** untuk menyimpan pesan pengguna dan memeriksa balasan server.
 
-## API tersedia
+## API v1
 
-- `GET /api/v1/bots` — daftar bot dashboard.
-- `POST /api/v1/bots` — membuat bot. Respons `201` memuat `api_key` sekali saja.
-- `GET` / `PUT /api/v1/bots/:botId/config` — membaca/menyimpan `endpoint_url` HTTPS dan keyboard.
-- `GET` / `POST /api/v1/bots/:botId/chats/:chatId/messages` — riwayat dan pesan pengguna sandbox.
-- `POST /api/v1/messages` — pesan bot dengan header `Authorization: Bearer wb_live_...`. `bot_id` harus cocok dengan pemilik key.
+- `GET`, `POST /api/v1/bots`
+- `GET`, `PUT /api/v1/bots/:botId/config`
+- `GET`, `POST /api/v1/bots/:botId/chats/:chatId/messages`
+- `POST /api/v1/messages` — memakai header `Authorization: Bearer wb_live_...`
 
-SDK TypeScript tersedia di `packages/webbot-sdk`. Atur `WEBBOT_API_BASE_URL` pada server bot bila URL API bukan `http://localhost:3000/api/v1`.
+SDK TypeScript tersedia di `packages/webbot-sdk`. Atur `WEBBOT_API_BASE_URL=http://localhost:4000/api/v1` pada server bot bila URL API berbeda.
 
 ## Validasi
 
 ```bash
+# frontend
 npx tsc --noEmit
 npm run build
+
+# backend
+cd Backend
+npm run check
 ```
 
-## Batasan sebelum produksi
+## Catatan keamanan dan produksi
 
-Implementasi ini ditujukan untuk fondasi/pengembangan lokal. Ia belum menyediakan login dan otorisasi dashboard, PostgreSQL, penguncian transaksi untuk banyak proses, rate limit, queue/retry webhook, delivery webhook terverifikasi signature, observability, atau audit log. Jangan gunakan penyimpanan file lokal ini untuk multi-instance atau data produksi sensitif; pindahkan ke database dan secret manager terlebih dahulu.
-# WebBot
+API key disimpan dalam bentuk hash SHA-256 dan data file lokal ditulis atomik dengan izin ketat. Namun penyimpanan JSON hanya untuk pengembangan/satu proses. Sebelum produksi, tambahkan database transaksional, login dan otorisasi dashboard, secret manager, rate limit, audit log, antrean/retry webhook, signature delivery, observability, backup, serta deployment HTTPS di belakang reverse proxy.
